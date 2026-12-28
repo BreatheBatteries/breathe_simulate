@@ -1,5 +1,41 @@
 # Changelog
 
+## [2.19.0] - 28/12/2026
+
+### Added
+
+- Projects hold your batteries and runs. Save a battery with `save_battery(project, name, base_battery, design)`, list, copy and delete them, and run one with `run_sim(..., project=..., battery=...)`; design values you pass change it for that run. `add_batteries_from_design_space` saves a battery for every point of a design space. Record a run in a project with `project=` and `run_name=` on `run_sim` or `run_ageing_sim`; `run_kpi` runs are recorded in their project. `list_project_runs` lists a project's runs, `download_project_runs` saves them (settings, KPIs and time series) as parquet files, and `load_project_runs` loads them into pandas.
+- Save a changed size as a virtual format and reuse it: `save_virtual_format("tall_21700", "molicel_p45b", height_mm=75)`, then `designs=[{"format": "virtual_format/tall_21700"}]`. List and delete them with `list_virtual_formats` and `delete_virtual_format`.
+- Change a battery's size in a design, like any other parameter: e.g. `designs=[{"designName": "longer", "length_mm": 300}]`. Cuboid cells take `length_mm`, `width_mm` and `thickness_mm`; cylindrical cells `diameter_mm`, `height_mm` and `innerDiameter_mm`; both take `housingThickness_mm`.
+- Library batteries and components have readable names: `get_display_name("molicel_p45b")` gives "Molicel P45B", and `get_batteries(display_names=True)` lists each battery with its name. Ids are still what you pass to calls.
+- `run_kpi(..., wait=False)` returns a job, like `run_sim`. `job.errors()` says why a job's simulations failed, grouped by reason. `get_eqm_kpis(...).sensitivities()` gives the sensitivity numbers as a table.
+- Read a Discover project's results from Python: `get_project_results(project)` returns the project's results table, one row per virtual battery. `save_project_results` saves it to a parquet file, for very large projects.
+- `project_results_download_link(project)` gives a link that downloads a project's full results file without signing in. It works once, for 24 hours.
+- `list_kpis` now shows the result columns each KPI produces.
+- Jobs: `run_sim(..., wait=False)` and `run_ageing_sim(..., wait=False)` return a `Job` with `status()`, `wait()` and `results()`, so you can start a simulation and collect it later. `get_job(id)` picks a job up again, and `list_jobs()` lists your recent ones.
+- Artifacts: `list_artifacts`, `request_artifact`, `artifact_status` and `download_artifact` list, request and download the files a project can produce, such as time series.
+
+### Changed
+
+- Results and plots use clearer labels: sentence case with the unit in square brackets, e.g. "Gravimetric energy density [Wh/kg]", "Cathode thickness [µm]". Design inputs are unchanged. The old labels still work for looking up a row or column until 2.19.0, with a warning naming the new one.
+- The SDK now connects to `https://api.breathebatteries.com` by default. You will be asked to log in once more. The previous address still works if you set it as `API_URL`.
+- A format's housing material can be spelled `"aluminium"` or `"aluminum"`, `"pouch foil"` or `"pouch_foil"`, in any case; it is sent as the name the model stores.
+- Project results now include every KPI output by default, one `<kpi name>__<output>` column each. Pass `columns="narrow"` for just the columns Discover's Explore page shows. Just after new results the full table can take a few minutes to be ready; the SDK waits for it. For large projects use `save_project_results`, which writes the file straight to disk.
+- `pyarrow` is now installed with the package.
+
+### Fixed
+
+- `create_baseline_battery` refuses a component that isn't an existing library part (an inline definition, a misspelt name or a part of the wrong category) with a clear error, instead of saving a battery that fails later.
+- Changing the format of an aluminium or pouch battery no longer fails with `Invalid material`.
+- `download_designs` with no designs (just the base battery) no longer fails with `TypeError`.
+- Logging in now uses the `API_URL` set in your `.env` file. You will be asked to log in once more.
+
+## [2.17.0] - 28/11/2026
+
+### Changed
+
+- `ecm_options(use_cell_voltage_limits=False)` now needs both `upper_voltage_cutoff_V` and `lower_voltage_cutoff_V`, and raises an error if either is missing. If you don't need a custom window, leave `use_cell_voltage_limits=True` (the default): the ECM fit then uses your design's own voltage limits, the same as Breathe Discover's ECM KPIs.
+
 ## [2.16.0] - 14/11/2026
 
 ### Fixed
